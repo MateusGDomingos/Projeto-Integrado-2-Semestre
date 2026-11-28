@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Painel de Vendas - NB Máquinas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar: 3px solid var(--primary);
+      --state-bar-ok: 3px solid var(--tertiary);
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Type scale (Dashboard / Data Explorer) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+      --kpi-size: clamp(1.45rem, 1.15rem + 0.95vw, 1.95rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.25;
+      margin: 0;
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .panel-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    /* Header / Masthead */
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-lg);
+      align-items: end;
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      margin-top: var(--space-sm);
+      align-items: center;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .masthead-sub {
+      margin: var(--space-sm) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 70ch;
+      font-size: var(--body-size);
+    }
+    .masthead-actions {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Buttons (Carbon square corners) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 400;
+      min-height: 40px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Filter Slicer Strip */
+    .filter-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-input,
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      height: 40px;
+      padding: 0 var(--space-md);
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .carbon-input:hover,
+    .carbon-select:hover {
+      background: var(--surface-container-high);
+    }
+    .carbon-input:focus,
+    .carbon-select:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    .segmented-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+      justify-content: space-between;
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+    .seg-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .seg-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      border-radius: 0;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .seg-btn.is-active {
+      background: var(--background);
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .active-filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      border: 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+    }
+    .filter-chip:hover {
+      background: var(--surface-container-high);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: var(--kpi-size);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .kpi-value.kpi-text {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      padding: var(--space-xs) 0;
+    }
+    .kpi-helper {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .delta-pos {
+      color: var(--positive);
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+
+    /* Notification Strip */
+    .notice-strip {
+      background: var(--surface-container);
+      border-left: var(--state-bar);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: var(--body-size);
+    }
+    .notice-strip strong {
+      font-weight: 600;
+    }
+
+    /* Dashboard Asymmetric Chart Grid */
+    .analytics-row {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+
+    .panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .panel-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch-1 { background: var(--data-1); }
+    .swatch-2 { background: var(--data-2); }
+    .swatch-3 { background: var(--data-3); }
+    .swatch-4 { background: var(--data-4); }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      height: 310px;
+    }
+    .chart-wrap-tall {
+      min-height: 340px;
+      height: 340px;
+    }
+    .chart-wrap-compact {
+      min-height: 240px;
+      height: 240px;
+    }
+
+    /* Sub-cards inside nested layers (gray 10 -> gray 20) */
+    .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+    .uf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .uf-tile {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .uf-tile:hover {
+      background: var(--surface-container-high);
+    }
+    .uf-tile.is-selected {
+      background: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+    .uf-code {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .uf-share {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .uf-rev {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tables (Carbon) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--body-size);
+    }
+    thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      white-space: nowrap;
+      border-bottom: var(--rule);
+    }
+    thead th.num,
+    tbody td.num,
+    tfoot td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .sort-btn {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .sort-btn:hover {
+      color: var(--primary);
+    }
+    tbody tr {
+      border-top: var(--rule);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface);
+      vertical-align: middle;
+    }
+    tfoot td {
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      font-weight: 600;
+      border-top: 2px solid var(--outline);
+    }
+    .mono-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    /* Academic / Data Modeling Section */
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .schema-diagram-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .schema-svg {
+      width: 100%;
+      min-width: 620px;
+      height: auto;
+      display: block;
+    }
+    .svg-conn { stroke: var(--outline); stroke-width: 1.5; }
+    .svg-rule { stroke: var(--outline-variant); stroke-width: 1; }
+    .svg-card { fill: var(--surface-container); stroke: var(--outline-variant); stroke-width: 1; }
+    .svg-card-head { fill: var(--surface-container-high); }
+    .svg-fact { fill: var(--background); stroke: var(--primary); stroke-width: 2; }
+    .svg-fact-head { fill: var(--primary); }
+    .svg-txt-mono { font-family: var(--font-label); font-size: 11px; fill: var(--on-surface); }
+    .svg-txt-mono-bold { font-family: var(--font-label); font-size: 11px; font-weight: 600; fill: var(--on-surface); }
+    .svg-txt-pk { font-family: var(--font-label); font-size: 11px; fill: var(--primary); }
+    .svg-txt-card { font-family: var(--font-label); font-size: 11px; fill: var(--on-surface-variant); }
+    .svg-txt-sans { font-family: var(--font-body); font-size: 12px; fill: var(--on-surface); }
+    .svg-txt-sans-muted { font-family: var(--font-body); font-size: 12px; fill: var(--on-surface-variant); }
+    .svg-txt-sans-bold { font-family: var(--font-body); font-size: 12px; font-weight: 600; fill: var(--on-surface); }
+    .svg-txt-fact-head { font-family: var(--font-label); font-size: 12px; font-weight: 600; fill: var(--on-primary); }
+    .mt-md { margin-top: var(--space-md); }
+    .mb-sm { margin-bottom: var(--space-sm); }
+    .empty-copy { margin: 0; color: var(--on-surface-variant); }
+    .dax-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .dax-item {
+      background: var(--background);
+      border-left: var(--state-bar);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .dax-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+      word-break: break-word;
+    }
+    .pi-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .pi-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .pi-card p {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--surface-container);
+      padding: var(--space-xl);
+      text-align: left;
+      border-left: 3px solid var(--warning);
+      display: grid;
+      gap: var(--space-sm);
+      justify-items: start;
+    }
+
+    /* Footer */
+    .footer-note {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .col-7, .col-5, .col-6 {
+        grid-column: span 12;
+      }
+      .masthead {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .masthead-actions {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .chart-wrap,
+      .chart-wrap-tall {
+        min-height: 260px;
+        height: 260px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<style>
+  .notice-warn { border-left: 3px solid var(--warning); }
+  .notice-warn ul { margin: var(--space-xs) 0 0; padding-left: var(--space-lg); }
+  .chart-wrap-xl { min-height: 460px; height: 460px; }
+  .swatch-4 { background: var(--data-4); }
+  [hidden] { display: none !important; }
+  .kpi-value { font-size: clamp(1.15rem, 0.9rem + 0.6vw, 1.35rem); }
+  .table-compact th, .table-compact td { padding: var(--space-xs) var(--space-sm); font-size: var(--label-size); }
+  .label, .field-label, thead th, .seg-btn { text-transform: none; letter-spacing: 0; font-family: var(--font-body); }
+  .label { font-size: 0.8rem; }
+</style>
+<div class="page-grid">
+
+  <header class="masthead">
+    <div>
+      <span class="label">Projeto Integrado UNIFEOB - Modelagem de Dados e BI</span>
+      <h1 class="headline">Painel de Vendas da <strong>NB Máquinas</strong></h1>
+      <p class="masthead-sub">Dados tirados do banco que montamos no MySQL. São os pedidos com produção prevista entre 23/11 e 01/12/2026.</p>
+    </div>
+    <div class="masthead-actions">
+      <button type="button" class="btn btn-secondary" onclick="resetFilters()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.5 8a5.5 5.5 0 1 0 1.3-3.55L2 6.25M2 2.5v3.75h3.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+        </svg>
+        Limpar filtros
+      </button>
+    </div>
+  </header>
+
+  <section class="filter-strip" aria-label="Segmentadores de dados">
+    <div class="filter-grid">
+      <div class="field-group">
+        <label class="field-label" for="filter-filial">Filial</label>
+        <select class="carbon-select" id="filter-filial" onchange="applyFilterChange()"><option value="ALL">Todas</option></select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="filter-uf">Estado do cliente</label>
+        <select class="carbon-select" id="filter-uf" onchange="applyFilterChange()"><option value="ALL">Todos</option></select>
+      </div>
+    </div>
+    <div class="segmented-row">
+      <div class="seg-group" role="group" aria-label="Filtro por tipo de frete">
+        <span class="label">Tipo de frete:</span>
+        <button type="button" class="seg-btn is-active" data-frete="ALL" onclick="setFrete('ALL')">Todos</button>
+        <button type="button" class="seg-btn" data-frete="CIF" onclick="setFrete('CIF')">CIF</button>
+        <button type="button" class="seg-btn" data-frete="FOB" onclick="setFrete('FOB')">FOB</button>
+      </div>
+      <div class="active-filters-bar" id="active-filters-bar"></div>
+    </div>
+  </section>
+
+  <section aria-label="Indicadores principais" aria-live="polite">
+    <div class="kpi-grid">
+      <article class="kpi-tile key-tile">
+        <span class="label">Total vendido</span>
+        <div class="kpi-value" id="kpi-faturamento">–</div>
+        <div class="kpi-helper" id="kpi-faturamento-sub"></div>
+      </article>
+      <article class="kpi-tile">
+        <span class="label">Pedidos</span>
+        <div class="kpi-value" id="kpi-pedidos">–</div>
+        <div class="kpi-helper" id="kpi-pedidos-sub"></div>
+      </article>
+      <article class="kpi-tile">
+        <span class="label">Máquinas vendidas</span>
+        <div class="kpi-value" id="kpi-unidades">–</div>
+        <div class="kpi-helper" id="kpi-unidades-sub"></div>
+      </article>
+      <article class="kpi-tile">
+        <span class="label">Ticket médio por pedido</span>
+        <div class="kpi-value" id="kpi-ticket">–</div>
+        <div class="kpi-helper">Total vendido dividido pelos pedidos</div>
+      </article>
+      <article class="kpi-tile">
+        <span class="label">Vendas com frete CIF</span>
+        <div class="kpi-value" id="kpi-cif">–</div>
+        <div class="kpi-helper" id="kpi-cif-sub"></div>
+      </article>
+    </div>
+  </section>
+
+  <div class="notice-strip">
+    <div>Dá pra clicar nas barras e nos estados pra filtrar o painel. Clicando de novo, o filtro sai.</div>
+    <span id="insight-summary" hidden></span>
+  </div>
+
+  <div class="empty-state" id="empty-state" hidden>
+        <h2 class="panel-title">Nenhuma venda com esses filtros.</h2>
+    <button type="button" class="btn btn-primary" onclick="resetFilters()">Limpar filtros</button>
+  </div>
+
+  <section class="analytics-row" id="charts-section" aria-label="Gráficos de vendas">
+    <article class="panel col-7">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Vendas por Produto</h2>
+          <span class="label">Azul: colhedoras · Roxo: trator · Verde: outros</span>
+        </div>
+      </div>
+      <div class="chart-wrap chart-wrap-xl"><canvas id="chart-produtos" aria-label="Faturamento por produto"></canvas></div>
+    </article>
+
+    <article class="panel col-5">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Frete CIF x FOB</h2>
+          <span class="label">CIF a fábrica paga o frete, FOB quem paga é o cliente</span>
+        </div>
+        <div class="panel-legend">
+          <span class="legend-item"><span class="swatch swatch-1"></span>CIF</span>
+          <span class="legend-item"><span class="swatch swatch-4"></span>FOB</span>
+        </div>
+      </div>
+      <div class="chart-wrap chart-wrap-compact"><canvas id="chart-frete" aria-label="Divisão CIF e FOB"></canvas></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Frete</th><th>Transportadora</th><th class="num">Itens</th><th class="num">Valor</th></tr></thead>
+          <tbody id="tbody-transporte"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel col-6">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Vendas por Filial</h2>
+          <span class="label">A planilha só tinha o código da filial</span>
+        </div>
+      </div>
+      <div class="chart-wrap chart-wrap-compact"><canvas id="chart-filiais" aria-label="Faturamento por filial"></canvas></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Filial</th><th class="num">Pedidos</th><th class="num">Ticket médio</th><th class="num">Total</th><th class="num">%</th></tr></thead>
+          <tbody id="tbody-filiais"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel col-6">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Vendas por Estado</h2>
+          <span class="label">Estado de onde é o cliente</span>
+        </div>
+      </div>
+      <div class="chart-wrap chart-wrap-compact"><canvas id="chart-estados" aria-label="Faturamento por estado"></canvas></div>
+      <div class="layer-nested">
+        
+        <div class="uf-grid" id="uf-cards"></div>
+      </div>
+    </article>
+  </section>
+
+  <div class="notice-strip notice-warn">
+    <div>
+      <strong>Coisas que achamos estranhas na planilha (vamos confirmar com a empresa):</strong>
+      <ul>
+        <li>10 itens estão com "INFORMAR TRANSPORTADORA", ou seja, ainda não tem transportadora.</li>
+        <li>7 itens estão como CIF mas com "RETIRA". Se é CIF a fábrica entrega, então um dos dois deve estar errado.</li>
+        <li>O local das filiais veio só com número (1, 2 e 5).</li>
+      </ul>
+    </div>
+  </div>
+
+  <section aria-label="Itens da tabela fato_vendas">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Todos os itens vendidos</h2>
+      </div>
+      <span class="mono-code" id="table-count-label"></span>
+    </div>
+    <div class="table-wrap mt-md">
+      <table>
+        <thead>
+          <tr>
+            <th><button type="button" class="sort-btn" onclick="sortTable('pedido')">Pedido <span id="sort-pedido"></span></button></th>
+            <th><button type="button" class="sort-btn" onclick="sortTable('data')">Previsão <span id="sort-data"></span></button></th>
+            <th><button type="button" class="sort-btn" onclick="sortTable('cliente')">Cliente <span id="sort-cliente"></span></button></th>
+            <th><button type="button" class="sort-btn" onclick="sortTable('uf')">UF <span id="sort-uf"></span></button></th>
+            <th><button type="button" class="sort-btn" onclick="sortTable('filial')">Filial <span id="sort-filial"></span></button></th>
+            <th><button type="button" class="sort-btn" onclick="sortTable('produto')">Produto <span id="sort-produto"></span></button></th>
+            <th><button type="button" class="sort-btn" onclick="sortTable('frete')">Frete <span id="sort-frete"></span></button></th>
+            <th class="num"><button type="button" class="sort-btn" onclick="sortTable('qtd')">Qtd <span id="sort-qtd"></span></button></th>
+            <th class="num"><button type="button" class="sort-btn" onclick="sortTable('valorTotal')">Valor Total <span id="sort-valorTotal"></span></button></th>
+          </tr>
+        </thead>
+        <tbody id="tbody-vendas"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="7">Total</td>
+            <td class="num" id="tfoot-qtd"></td>
+            <td class="num" id="tfoot-total"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer-note">
+    <span>Feito por Mateus Gonçalves Domingos para o Projeto Integrado da UNIFEOB (ADS, 4º trimestre de 2026), com orientação da Profª. Mariangela Martimbianco Santos.</span>
+    <span>Novembro de 2026</span>
+  </footer>
+</div>
+
+<script>
+'use strict';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {
+  d1: css('--data-1'), d2: css('--data-2'), d3: css('--data-3'), d4: css('--data-4'),
+  ink: css('--on-surface'), muted: css('--on-surface-variant'), grid: css('--outline-variant'),
+  zero: css('--outline'), white: css('--background'), fLabel: css('--font-label'), fBody: css('--font-body')
+};
+
+// dados copiados do banco nb_maquinas_db (fato_vendas junto com as dimensoes)
+const FATO_VENDAS = [
+  {"pedido": 539949, "item": 2, "data": "2026-11-23", "cliente": "ERA COMERCIO DE PRODUTOS AGRICOLAS", "municipio": "PAULA CANDIDO", "uf": "MG", "codigo": "01.105664MM", "produto": "COLHEDORA JFC120 S3 HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 1", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 10, "valorUnit": 85000.0, "valorTotal": 850000.0},
+  {"pedido": 539949, "item": 4, "data": "2026-11-23", "cliente": "ERA COMERCIO DE PRODUTOS AGRICOLAS", "municipio": "PAULA CANDIDO", "uf": "MG", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 1", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 2, "valorUnit": 92000.0, "valorTotal": 184000.0},
+  {"pedido": 563045, "item": 2, "data": "2026-11-24", "cliente": "RC MAQUINAS E IMPLEMENTOS", "municipio": "SORRISO", "uf": "MT", "codigo": "01.602007MM", "produto": "MISTURADOR VMN 6.0 H S/ DESENSILADOR", "linha": "Misturador", "filial": "Filial 1", "frete": "CIF", "transportadora": "RETIRA", "qtd": 2, "valorUnit": 48000.0, "valorTotal": 96000.0},
+  {"pedido": 563045, "item": 4, "data": "2026-11-24", "cliente": "RC MAQUINAS E IMPLEMENTOS", "municipio": "SORRISO", "uf": "MT", "codigo": "01.602108MM", "produto": "MISTURADOR VMN 6.0 CISNE C/ ESTEIRA", "linha": "Misturador", "filial": "Filial 1", "frete": "CIF", "transportadora": "RETIRA", "qtd": 2, "valorUnit": 54000.0, "valorTotal": 108000.0},
+  {"pedido": 563045, "item": 6, "data": "2026-11-24", "cliente": "RC MAQUINAS E IMPLEMENTOS", "municipio": "SORRISO", "uf": "MT", "codigo": "01.603380MM", "produto": "MISTURADOR VMN 8.5 PA/GC", "linha": "Misturador", "filial": "Filial 1", "frete": "CIF", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 68000.0, "valorTotal": 68000.0},
+  {"pedido": 563045, "item": 8, "data": "2026-11-24", "cliente": "RC MAQUINAS E IMPLEMENTOS", "municipio": "SORRISO", "uf": "MT", "codigo": "01.603500MM", "produto": "COLHEDORA FTN1150", "linha": "Colhedora", "filial": "Filial 1", "frete": "CIF", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 115000.0, "valorTotal": 115000.0},
+  {"pedido": 563045, "item": 10, "data": "2026-11-24", "cliente": "RC MAQUINAS E IMPLEMENTOS", "municipio": "SORRISO", "uf": "MT", "codigo": "01.603010MM", "produto": "COLHEDORA FTN1600 540RPM", "linha": "Colhedora", "filial": "Filial 1", "frete": "CIF", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 145000.0, "valorTotal": 145000.0},
+  {"pedido": 540030, "item": 2, "data": "2026-11-24", "cliente": "INTERIOR TRATORES LTDA", "municipio": "JALES", "uf": "SP", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 1", "frete": "FOB", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 92000.0, "valorTotal": 92000.0},
+  {"pedido": 563108, "item": 1, "data": "2026-11-25", "cliente": "J C SILVA CRUZ MAQUINAS AGRICOLAS", "municipio": "MANOEL RIBAS", "uf": "PR", "codigo": "01.603350MM", "produto": "COLHEDORA FTN1000 POWER HIDRAULICA", "linha": "Colhedora", "filial": "Filial 1", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 105000.0, "valorTotal": 105000.0},
+  {"pedido": 546801, "item": 2, "data": "2026-11-27", "cliente": "PRINCIPIO AGROPECUARIA E PARTICIPACOES", "municipio": "CAPINOPOLIS", "uf": "MG", "codigo": "01.126350MM", "produto": "COLHEDORA JF1600AT S3 540RPM", "linha": "Colhedora", "filial": "Filial 1", "frete": "CIF", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 138000.0, "valorTotal": 138000.0},
+  {"pedido": 228088, "item": 1, "data": "2026-11-30", "cliente": "DJAN JOSE SILVA", "municipio": "ELDORADO DOS CARAJAS", "uf": "PA", "codigo": "01.602040MM", "produto": "MISTURADOR VMN 2.0 G2 C/ DESENSILADOR", "linha": "Misturador", "filial": "Filial 3", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 38000.0, "valorTotal": 38000.0},
+  {"pedido": 229883, "item": 1, "data": "2026-11-30", "cliente": "PIONEIRA - COMERCIO DE MAQUINAS AGRICOLAS", "municipio": "FORTALEZA", "uf": "CE", "codigo": "6800750MM", "produto": "DISTRIBUIDOR MONODISCO SOFT 900", "linha": "Distribuidor", "filial": "Filial 4", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 4, "valorUnit": 18500.0, "valorTotal": 74000.0},
+  {"pedido": 229883, "item": 2, "data": "2026-11-30", "cliente": "PIONEIRA - COMERCIO DE MAQUINAS AGRICOLAS", "municipio": "FORTALEZA", "uf": "CE", "codigo": "6800720MM", "produto": "DISTRIBUIDOR MONODISCO SOFT 600", "linha": "Distribuidor", "filial": "Filial 4", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 14200.0, "valorTotal": 14200.0},
+  {"pedido": 537286, "item": 4, "data": "2026-11-30", "cliente": "SISPLAN COMERCIO E DISTRIBUICAO DE MAQUINAS", "municipio": "GOIANIA", "uf": "GO", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 6", "frete": "CIF", "transportadora": "AGG TRANSPORTES DE IMPLEMENTOS LTDA EPP", "qtd": 4, "valorUnit": 92000.0, "valorTotal": 368000.0},
+  {"pedido": 562993, "item": 2, "data": "2026-11-30", "cliente": "FELIPE NOVAES DE MOURA LEITE", "municipio": "PARNARAMA", "uf": "MA", "codigo": "01.603511MM", "produto": "COLHEDORA FTN2300 C/ BRACO 540RPM", "linha": "Colhedora", "filial": "Filial 7", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 180000.0, "valorTotal": 180000.0},
+  {"pedido": 228440, "item": 2, "data": "2026-12-01", "cliente": "MANJATO TRATORES LTDA", "municipio": "SANTO AUGUSTO", "uf": "RS", "codigo": "01.601272MM", "produto": "ENFARDADEIRA JF PRISMA 4000", "linha": "Enfardadeira", "filial": "Filial 8", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 62000.0, "valorTotal": 62000.0},
+  {"pedido": 229049, "item": 2, "data": "2026-12-01", "cliente": "RAIZ MAQUINAS E IMPLEMENTOS AGRICOLAS", "municipio": "JUMIRIM", "uf": "SP", "codigo": "01.129001MM", "produto": "SEGADEIRA DE DISCOS JF2100D", "linha": "Segadeira", "filial": "Filial 9", "frete": "FOB", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 32000.0, "valorTotal": 32000.0},
+  {"pedido": 538774, "item": 2, "data": "2026-12-01", "cliente": "ASSOCIACAO DOS PRODUTORES RURAIS", "municipio": "ANGICAL", "uf": "BA", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 0", "frete": "CIF", "transportadora": "AGG TRANSPORTES DE IMPLEMENTOS LTDA EPP", "qtd": 1, "valorUnit": 92000.0, "valorTotal": 92000.0},
+  {"pedido": 541764, "item": 1, "data": "2026-12-01", "cliente": "FABIO BORDIGNON", "municipio": "MONTE ALEGRE DO PISCO", "uf": "PI", "codigo": "AI0000108221", "produto": "TRATOR XERION 5000 TRAC-STAGE IIIA C/ CABINE", "linha": "Trator", "filial": "Filial 1", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 850000.0, "valorTotal": 850000.0},
+  {"pedido": 542355, "item": 2, "data": "2026-12-01", "cliente": "AGRO TERRA VIVA MAQUINAS E IMPLEMENTOS", "municipio": "MAFRA", "uf": "SC", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 2", "frete": "CIF", "transportadora": "INFORMAR TRANSPORTADORA", "qtd": 1, "valorUnit": 92000.0, "valorTotal": 92000.0},
+  {"pedido": 544172, "item": 2, "data": "2026-12-01", "cliente": "BEDA TRATORES LTDA ME", "municipio": "PALMEIRA DOS INDIOS", "uf": "AL", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 3", "frete": "CIF", "transportadora": "RETIRA", "qtd": 1, "valorUnit": 92000.0, "valorTotal": 92000.0},
+  {"pedido": 545382, "item": 1, "data": "2026-12-01", "cliente": "DA TERRA LTDA", "municipio": "SAO JOAO DA BOA VISTA", "uf": "SP", "codigo": "01.114000MM", "produto": "COLHEDORA JFC120AT SS HIDRAULICA CAIXA", "linha": "Colhedora", "filial": "Filial 4", "frete": "FOB", "transportadora": "RETIRA", "qtd": 3, "valorUnit": 92000.0, "valorTotal": 276000.0},
+  {"pedido": 563068, "item": 2, "data": "2026-12-01", "cliente": "AGROPECAS LTDA", "municipio": "TRES CORACOES", "uf": "MG", "codigo": "01.603350MM", "produto": "COLHEDORA FTN1000 POWER HIDRAULICA", "linha": "Colhedora", "filial": "Filial 5", "frete": "FOB", "transportadora": "RETIRA", "qtd": 5, "valorUnit": 105000.0, "valorTotal": 525000.0}
+];;
+
+const UF_NOMES = { MG: 'Minas Gerais', MT: 'Mato Grosso', SP: 'São Paulo', PR: 'Paraná', PA: 'Pará', CE: 'Ceará',
+  GO: 'Goiás', MA: 'Maranhão', RS: 'Rio Grande do Sul', BA: 'Bahia', PI: 'Piauí', SC: 'Santa Catarina', AL: 'Alagoas' };
+
+const BASE_TOTAL = FATO_VENDAS.reduce((s, r) => s + r.valorTotal, 0);
+const fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtInt = new Intl.NumberFormat('pt-BR');
+const fmtPct = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const brDate = iso => iso.split('-').reverse().join('/');
+const kTick = v => v >= 1000000 ? 'R$ ' + (v / 1000000).toFixed(1).replace('.', ',') + 'M' : 'R$ ' + Math.round(v / 1000) + 'k';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const state = { filial: 'ALL', uf: 'ALL', linha: 'ALL', frete: 'ALL', search: '', sortKey: 'valorTotal', sortDir: 'desc' };
+const charts = {};
+
+function populateSelects() {
+  const fill = (id, values, label) => {
+    const sel = document.getElementById(id);
+    values.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = label(v); sel.appendChild(o); });
+  };
+  const uniq = k => [...new Set(FATO_VENDAS.map(r => r[k]))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true }));
+  fill('filter-filial', uniq('filial'), v => v);
+  fill('filter-uf', uniq('uf'), v => `${v} (${UF_NOMES[v] || v})`);
+}
+
+function filtered() {
+  const q = state.search.trim().toLowerCase();
+  return FATO_VENDAS.filter(r =>
+    (state.filial === 'ALL' || r.filial === state.filial) &&
+    (state.uf === 'ALL' || r.uf === state.uf) &&
+    (state.linha === 'ALL' || r.linha === state.linha) &&
+    (state.frete === 'ALL' || r.frete === state.frete) &&
+    (!q || `${r.pedido} ${r.cliente} ${r.produto} ${r.codigo} ${r.municipio}`.toLowerCase().includes(q))
+  );
+}
+
+function groupBy(rows, key) {
+  const m = {};
+  rows.forEach(r => {
+    const k = typeof key === 'function' ? key(r) : r[key];
+    if (!m[k]) m[k] = { key: k, total: 0, qtd: 0, itens: 0, pedidos: new Set() };
+    m[k].total += r.valorTotal; m[k].qtd += r.qtd; m[k].itens += 1; m[k].pedidos.add(r.pedido);
+  });
+  return Object.values(m).sort((a, b) => b.total - a.total);
+}
+
+function syncControls() {
+  document.getElementById('filter-filial').value = state.filial;
+  document.getElementById('filter-uf').value = state.uf;
+  document.querySelectorAll('.seg-btn[data-frete]').forEach(b => b.classList.toggle('is-active', b.dataset.frete === state.frete));
+}
+
+function renderChips() {
+  const bar = document.getElementById('active-filters-bar');
+  const chips = [['filial', 'Filial'], ['uf', 'Estado'], ['linha', 'Produto'], ['frete', 'Frete']]
+    .filter(([k]) => state[k] !== 'ALL').map(([k, l]) => ({ k, label: `${l}: ${state[k]}` }));
+  if (state.search.trim()) chips.push({ k: 'search', label: `Busca: "${state.search.trim()}"` });
+  if (!chips.length) { bar.innerHTML = '<span>Mostrando tudo</span>'; return; }
+  bar.innerHTML = '<span class="label">Filtrando por:</span>';
+  chips.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'filter-chip'; b.textContent = `${c.label} ×`;
+    b.addEventListener('click', () => { state[c.k] = c.k === 'search' ? '' : 'ALL'; syncControls(); renderAll(); });
+    bar.appendChild(b);
+  });
+}
+
+function updateKPIs(rows) {
+  const total = rows.reduce((s, r) => s + r.valorTotal, 0);
+  const pedidos = new Set(rows.map(r => r.pedido)).size;
+  const unidades = rows.reduce((s, r) => s + r.qtd, 0);
+  const cif = rows.filter(r => r.frete === 'CIF').reduce((s, r) => s + r.valorTotal, 0);
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  set('kpi-faturamento', fmtBRL.format(total));
+  document.getElementById('kpi-faturamento-sub').innerHTML =
+    `${fmtPct.format(BASE_TOTAL ? total / BASE_TOTAL * 100 : 0)}% do total`;
+  set('kpi-pedidos', fmtInt.format(pedidos));
+  set('kpi-pedidos-sub', `com ${rows.length} ${rows.length === 1 ? 'item' : 'itens'} no total`);
+  set('kpi-unidades', fmtInt.format(unidades));
+  set('kpi-unidades-sub', 'Contando os implementos');
+  set('kpi-ticket', fmtBRL.format(pedidos ? total / pedidos : 0));
+  set('kpi-cif', `${fmtPct.format(total ? cif / total * 100 : 0)}%`);
+  set('kpi-cif-sub', `${fmtBRL.format(cif)} com frete pago pela NB`);
+  set('insight-summary', `Recorte: ${fmtBRL.format(total)} · ${rows.length} itens`);
+}
+
+const tooltip = extra => ({
+  backgroundColor: C.white, titleColor: C.ink, bodyColor: C.ink, borderColor: C.grid, borderWidth: 1, cornerRadius: 0,
+  titleFont: { family: C.fBody, weight: '600', size: 12 }, bodyFont: { family: C.fLabel, size: 11 }, callbacks: extra
+});
+
+function barChart(id, groups, opts) {
+  if (charts[id]) charts[id].destroy();
+  const horizontal = !!opts.horizontal;
+  const valueAxis = { beginAtZero: true, grid: { color: C.grid }, border: { color: C.zero },
+    ticks: { color: C.muted, font: { family: C.fLabel, size: 11 }, callback: kTick } };
+  const catAxis = { grid: { display: false }, border: { color: C.zero },
+    ticks: { color: C.ink, font: { family: C.fBody, size: 11 }, autoSkip: false,
+      callback: function (v) { const l = this.getLabelForValue(v); return l.length > 30 ? l.slice(0, 29) + '…' : l; } } };
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels: groups.map(opts.label || (g => g.key)),
+      datasets: [{ data: groups.map(g => g.total), backgroundColor: opts.colors || opts.color, borderRadius: 0, barPercentage: 0.7 }] },
+    options: {
+      indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false,
+      onClick: opts.onClick ? (e, els) => { if (els.length) opts.onClick(groups[els[0].index]); } : undefined,
+      plugins: { legend: { display: false }, tooltip: tooltip({ label: ctx => {
+        const g = groups[ctx.dataIndex];
+        return [`Total: ${fmtBRL.format(g.total)}`, `Unidades: ${g.qtd}`];
+      } }) },
+      scales: horizontal ? { x: valueAxis, y: catAxis } : { x: catAxis, y: valueAxis }
+    }
+  });
+}
+
+function toggle(key, value) { state[key] = state[key] === value ? 'ALL' : value; syncControls(); renderAll(); }
+
+function renderProdutos(rows) {
+  const g = groupBy(rows, 'produto');
+  const linhaDe = Object.fromEntries(FATO_VENDAS.map(r => [r.produto, r.linha]));
+  barChart('chart-produtos', g, { horizontal: true,
+    colors: g.map(x => linhaDe[x.key] === 'Colhedora' ? C.d1 : linhaDe[x.key] === 'Trator' ? C.d2 : C.d3),
+    onClick: x => toggle('linha', linhaDe[x.key]) });
+}
+
+function renderFrete(rows) {
+  const g = groupBy(rows, 'frete');
+  const color = k => k === 'CIF' ? C.d1 : C.d4;
+  if (charts.frete) charts.frete.destroy();
+  charts.frete = new Chart(document.getElementById('chart-frete'), {
+    type: 'doughnut',
+    data: { labels: g.map(x => x.key), datasets: [{ data: g.map(x => x.total), backgroundColor: g.map(x => color(x.key)), borderColor: C.white, borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
+      onClick: (e, els) => { if (els.length) setFrete(state.frete === g[els[0].index].key ? 'ALL' : g[els[0].index].key); },
+      plugins: { legend: { display: false }, tooltip: tooltip({ label: ctx => {
+        const tot = g.reduce((s, x) => s + x.total, 0);
+        return `${ctx.label}: ${fmtBRL.format(ctx.parsed)} (${fmtPct.format(ctx.parsed / tot * 100)}%)`;
+      } }) } }
+  });
+  const t = groupBy(rows, r => `${r.frete}|${r.transportadora}`);
+  document.getElementById('tbody-transporte').innerHTML = t.map(x => {
+    const [f, tr] = x.key.split('|');
+    return `<tr><td class="mono-code">${esc(f)}</td><td>${esc(tr)}</td><td class="num">${x.itens}</td><td class="num">${fmtBRL.format(x.total)}</td></tr>`;
+  }).join('');
+}
+
+function renderFiliais(rows) {
+  const g = groupBy(rows, 'filial');
+  const tot = rows.reduce((s, r) => s + r.valorTotal, 0);
+  barChart('chart-filiais', g, { color: C.d1, onClick: x => toggle('filial', x.key) });
+  const tb = document.getElementById('tbody-filiais');
+  tb.innerHTML = '';
+  g.forEach(x => {
+    const tr = document.createElement('tr');
+    if (state.filial === x.key) tr.classList.add('is-selected');
+    tr.innerHTML = `<td>${esc(x.key)}</td><td class="num">${x.pedidos.size}</td><td class="num">${fmtBRL.format(x.total / x.pedidos.size)}</td>
+      <td class="num">${fmtBRL.format(x.total)}</td><td class="num">${fmtPct.format(x.total / tot * 100)}%</td>`;
+    tr.addEventListener('click', () => toggle('filial', x.key));
+    tb.appendChild(tr);
+  });
+}
+
+function renderEstados(rows) {
+  const g = groupBy(rows, 'uf');
+  const tot = rows.reduce((s, r) => s + r.valorTotal, 0);
+  barChart('chart-estados', g, { horizontal: true, color: C.d2, onClick: x => toggle('uf', x.key) });
+  const box = document.getElementById('uf-cards');
+  box.innerHTML = '';
+  g.forEach(x => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'uf-tile' + (state.uf === x.key ? ' is-selected' : '');
+    b.innerHTML = `<span class="uf-code"><span>${esc(x.key)}</span><span class="uf-share">${fmtPct.format(x.total / tot * 100)}%</span></span>
+      <span class="uf-rev">${fmtBRL.format(x.total)}</span><span class="uf-share">${UF_NOMES[x.key] || esc(x.key)}</span>`;
+    b.addEventListener('click', () => toggle('uf', x.key));
+    box.appendChild(b);
+  });
+}
+
+function renderTable(rows) {
+  const k = state.sortKey, dir = state.sortDir === 'asc' ? 1 : -1;
+  const sorted = [...rows].sort((a, b) => typeof a[k] === 'number'
+    ? (a[k] - b[k]) * dir || (a.item - b.item)
+    : String(a[k]).localeCompare(String(b[k]), 'pt-BR') * dir);
+  ['pedido', 'data', 'cliente', 'uf', 'filial', 'produto', 'frete', 'qtd', 'valorTotal'].forEach(c => {
+    document.getElementById('sort-' + c).textContent = k === c ? (dir === 1 ? '▲' : '▼') : '';
+  });
+  document.getElementById('table-count-label').textContent = `${rows.length} de ${FATO_VENDAS.length} itens`;
+  document.getElementById('tfoot-qtd').textContent = fmtInt.format(rows.reduce((s, r) => s + r.qtd, 0));
+  document.getElementById('tfoot-total').textContent = fmtBRL.format(rows.reduce((s, r) => s + r.valorTotal, 0));
+  document.getElementById('tbody-vendas').innerHTML = sorted.map(r => `<tr>
+    <td class="mono-code">${r.pedido} / ${r.item}</td>
+    <td class="mono-code">${brDate(r.data)}</td>
+    <td>${esc(r.cliente)}<br><span class="uf-share">${esc(r.municipio)}</span></td>
+    <td class="mono-code">${esc(r.uf)}</td>
+    <td>${esc(r.filial)}</td>
+    <td><span class="tag${r.linha === 'Colhedora' ? '' : ' tag-neutral'}">${esc(r.linha)}</span> ${esc(r.produto)}</td>
+    <td class="mono-code">${esc(r.frete)}</td>
+    <td class="num">${r.qtd}</td>
+    <td class="num">${fmtBRL.format(r.valorTotal)}</td></tr>`).join('');
+}
+
+function renderAll() {
+  const rows = filtered();
+  renderChips();
+  updateKPIs(rows);
+  const empty = rows.length === 0;
+  document.getElementById('empty-state').hidden = !empty;
+  document.getElementById('charts-section').hidden = empty;
+  if (!empty && typeof Chart !== 'undefined') {
+    renderProdutos(rows); renderFrete(rows); renderFiliais(rows); renderEstados(rows);
+  }
+  renderTable(rows);
+}
+
+function applyFilterChange() {
+  state.filial = document.getElementById('filter-filial').value;
+  state.uf = document.getElementById('filter-uf').value;
+  renderAll();
+}
+function setFrete(f) { state.frete = f; syncControls(); renderAll(); }
+function resetFilters() { Object.assign(state, { filial: 'ALL', uf: 'ALL', linha: 'ALL', frete: 'ALL', search: '' }); syncControls(); renderAll(); }
+function sortTable(key) {
+  if (state.sortKey === key) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+  else { state.sortKey = key; state.sortDir = ['valorTotal', 'qtd', 'data'].includes(key) ? 'desc' : 'asc'; }
+  renderTable(filtered());
+}
+
+populateSelects();
+syncControls();
+renderAll();
+</script>
+</body>
+</html>
