@@ -28,4 +28,6 @@ Executa o script no MySQL Workbench e depois conecta o Power BI no banco `nb_maq
 No total foram 17 pedidos, 47 máquinas e R$ 4.596.200,00. A maior parte das vendas é de colhedoras, e em quase 80% delas é a própria NB que paga o frete. Também apareceram uns erros de cadastro na planilha, que passamos pra empresa conferir.
  
 Foi a primeira vez que a gente fez tudo, da planilha até o painel, com dados de verdade, e ajudou bastante a entender a matéria.
+
+Video do DashBoard explicado; https://youtu.be/1zxMPWN24Rc
  
